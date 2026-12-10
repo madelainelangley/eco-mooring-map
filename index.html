@@ -3,7 +3,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>My Map</title>
+	<title>Global map of eco-mooring projects</title>
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.3/dist/leaflet.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/MarkerCluster.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/MarkerCluster.Default.css">
@@ -17,10 +17,74 @@
 	<style>
 		body { margin: 0; }
 		#map { height: 100vh; }
+
+		/* ---- Title box (NEW) ---- */
+		.map-title {
+		  position: fixed;
+		  top: 12px;
+		  left: 60px;
+		  width: 420px;
+		  max-width: calc(100% - 80px);
+		  max-height: calc(100% - 40px);
+		  overflow-y: auto;
+		  z-index: 1000;
+		  background: rgba(255, 255, 255, 0.95);
+		  padding: 12px 16px;
+		  border-radius: 8px;
+		  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+		  font-family: Arial, sans-serif;
+		  font-size: 13px;
+		  line-height: 1.45;
+		  color: #222;
+		}
+		.map-title h1 {
+		  margin: 0 0 8px;
+		  font-size: 22px;
+		  font-weight: bold;
+		  line-height: 1.2;
+		}
+		.map-title p { margin: 0 0 8px; }
+		.map-title h2 { margin: 10px 0 4px; font-size: 14px; }
+		.map-title ul { margin: 0; padding-left: 18px; }
+		.map-title summary { cursor: pointer; font-size: 12px; color: #555; margin-bottom: 8px; }
 	</style>
 </head>
 <body>
+</head>
+<body>
 	<div id="map"></div>
+
+	<!-- Title box (NEW) -->
+	<div class="map-title">
+	  <h1>Global map of eco-mooring projects</h1>
+
+	  <details open>
+	    <summary>Show / hide info</summary>
+
+	    <p>
+	      This map was created by
+	      <a href="https://projectrestore.sims.org.au/" target="_blank" rel="noopener">Project Restore</a>
+	      to document progress on eco-mooring deployment globally. We hope that this map will
+	      facilitate information exchange across current and potential eco-mooring users,
+	      installers, manufacturers, and researchers.
+	    </p>
+
+	    <p>
+	      Information is as best as we know it at the time of collation (December 2026). We do
+	      not hold this information; we are displaying what we know from published and publicly
+	      available sources. Some of these projects and moorings may no longer be in place. In doing so, we also seek to demonstrate gaps in the availability of
+	      eco-mooring information. Please contact the project leads for more information.
+	    </p>
+
+	    <h2>How to use the map</h2>
+	    <ul>
+	      <li>Each pin marks the general location of an eco-mooring project, not the exact mooring coordinates.</li>
+	      <li>Click a pin to open a pop-up with details of that project and a link to the further information we have collated.</li>
+	      <li>Zoom in (scroll or click a cluster) to split clustered pins into individual projects.</li>
+	    </ul>
+	  </details>
+	</div>
+
 	<script type="module">
 	import { LeafletMap, TileLayer, Marker } from 'leaflet';
 	import { MarkerClusterGroup } from 'leaflet.markercluster';
