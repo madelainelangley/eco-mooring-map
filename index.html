@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>My Map</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.3/dist/leaflet.css">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/MarkerCluster.css">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/MarkerCluster.Default.css">
+		<script type="importmap">
+		{"imports": {
+			"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.3/dist/leaflet.js",
+			"leaflet.markercluster": "https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/leaflet.markercluster.js"
+		}}
+		</script>
+		<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+	<style>
+		body { margin: 0; }
+		#map { height: 100vh; }
+	</style>
+</head>
+<body>
+	<div id="map"></div>
+	<script type="module">
+	import { LeafletMap, TileLayer, Marker } from 'leaflet';
+	import { MarkerClusterGroup } from 'leaflet.markercluster';
+	const map = new LeafletMap('map').setView([20, 0], 2);
+    map.setMinZoom(2);
+
+new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: 'Tiles &copy; Esri &mdash; Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+}).addTo(map);
+
+const cluster = new MarkerClusterGroup({
+    zoomToBoundsOnClick: false,
+    spiderfyOnEveryZoom: true
+});
+
+fetch('mooring_data.csv')
+    .then(response => response.text())
+    .then(csv => {
+        const results = Papa.parse(csv, { header: true, skipEmptyLines: true });
+        results.data.forEach(row => {
+            const marker = new Marker([parseFloat(row.latitude), parseFloat(row.longitude)]);
+            marker.bindPopup(`<b>${row.location}</b><br>${row.all_text}<br>${row.project_website}<br>${row.install_year}<br>${row.project_type}<br>${row.use}<br>${row.publication_year}<br>${row.source_short}<br>${row.habitat}`);
+            cluster.addLayer(marker);
+        });
+        map.addLayer(cluster);
+    });
+
+	</script>
+</body>
+</html>
