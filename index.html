@@ -7,18 +7,18 @@
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.3/dist/leaflet.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/MarkerCluster.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/MarkerCluster.Default.css">
-		<script type="importmap">
-		{"imports": {
-			"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.3/dist/leaflet.js",
-			"leaflet.markercluster": "https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/leaflet.markercluster.js"
-		}}
-		</script>
-		<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+	<script type="importmap">
+	{"imports": {
+		"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.3/dist/leaflet.js",
+		"leaflet.markercluster": "https://cdn.jsdelivr.net/npm/leaflet.markercluster@next/dist/leaflet.markercluster.js"
+	}}
+	</script>
+	<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 	<style>
 		body { margin: 0; }
 		#map { height: 100vh; }
 
-		/* ---- Title box (NEW) ---- */
+		/* ---- Title box ---- */
 		.map-title {
 		  position: fixed;
 		  top: 12px;
@@ -47,14 +47,16 @@
 		.map-title h2 { margin: 10px 0 4px; font-size: 14px; }
 		.map-title ul { margin: 0; padding-left: 18px; }
 		.map-title summary { cursor: pointer; font-size: 12px; color: #555; margin-bottom: 8px; }
+
+		/* ---- Popup content ---- */
+		.popup-links { margin-top: 6px; }
+		.popup-links a { display: block; }
 	</style>
-</head>
-<body>
 </head>
 <body>
 	<div id="map"></div>
 
-	<!-- Title box (NEW) -->
+	<!-- Title box -->
 	<div class="map-title">
 	  <h1>Global map of eco-mooring projects</h1>
 
@@ -89,30 +91,89 @@
 	import { LeafletMap, TileLayer, Marker } from 'leaflet';
 	import { MarkerClusterGroup } from 'leaflet.markercluster';
 	const map = new LeafletMap('map').setView([20, 0], 2);
-    map.setMinZoom(2);
+	map.setMinZoom(2);
 
-new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19,
-    attribution: 'Tiles &copy; Esri &mdash; Esri, Vantor, Earthstar Geographics, and the GIS User Community'
-}).addTo(map);
+	new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+	    maxZoom: 19,
+	    attribution: 'Tiles &copy; Esri &mdash; Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+	}).addTo(map);
 
-const cluster = new MarkerClusterGroup({
-    zoomToBoundsOnClick: false,
-    spiderfyOnEveryZoom: true
-});
+	const cluster = new MarkerClusterGroup({
+	    zoomToBoundsOnClick: false,
+	    spiderfyOnEveryZoom: true
+	});
 
-fetch('mooring_data.csv')
-    .then(response => response.text())
-    .then(csv => {
-        const results = Papa.parse(csv, { header: true, skipEmptyLines: true });
-        results.data.forEach(row => {
-            const marker = new Marker([parseFloat(row.latitude), parseFloat(row.longitude)]);
-            marker.bindPopup(`<b>${row.location}</b><br>${row.all_text}<br>${row.project_website}<br>${row.install_year}<br>${row.project_type}<br>${row.use}<br>${row.publication_year}<br>${row.source_short}<br>${row.habitat}`);
-            cluster.addLayer(marker);
-        });
-        map.addLayer(cluster);
-    });
+	// ---- Helpers ----
+	const esc = s => String(s).replace(/[&<>"']/g, c => (
+	    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+	));
+	const clean = v => (v === undefined || v === null) ? '' : String(v).trim();
+	const hasLink = h => /link/i.test(h);
+	// "Owner (brief)" -> "Owner", "Row_name (key to ...)" -> "Row name", "Use category" stays
+	const labelFor = h => h.replace(/\(.*?\)/g, '').replace(/_/g, ' ').trim();
+	const toUrl = u => /^https?:\/\//i.test(u) ? u : 'https://' + u;
 
+	// Columns shown as the popup heading (not repeated in the body)
+	const HEADING_COLS = ['Locality', 'Province', 'Country'];
+	const SKIP_COLS = ['Latitude', 'Longitude'];
+
+	function buildPopup(row, headers) {
+	    const heading = HEADING_COLS.map(h => clean(row[h])).filter(Boolean).join(', ');
+	    let html = heading ? `<b>${esc(heading)}</b>` : '';
+
+	    const links = [];
+	    headers.forEach((h, i) => {
+	        if (SKIP_COLS.includes(h) || HEADING_COLS.includes(h)) return;
+	        const val = clean(row[h]);
+
+	        if (hasLink(h)) {
+	            // A 'link' column whose right-hand neighbour is also a 'link' column
+	            // is just the title for that link, so it is not shown on its own.
+	            const next = headers[i + 1];
+	            if (next && hasLink(next)) return;
+
+	            // Otherwise this is the URL column; the title is the column to its left.
+	            const prev = headers[i - 1];
+	            const title = (prev && hasLink(prev)) ? clean(row[prev]) : '';
+	            if (!val) {
+	                if (title) links.push(esc(title)); // title but no URL: show as plain text
+	                return;
+	            }
+	            links.push(`<a href="${esc(toUrl(val))}" target="_blank" rel="noopener">${esc(title || val)}</a>`);
+	            return;
+	        }
+
+	        if (!val) return; // skip empty cells
+	        html += `<br><b>${esc(labelFor(h))}:</b> ${esc(val)}`;
+	    });
+
+	    if (links.length) {
+	        html += `<div class="popup-links">${links.join('')}</div>`;
+	    }
+	    return html;
+	}
+
+	fetch('mooring_data.csv')
+	    .then(response => response.text())
+	    .then(csv => {
+	        const results = Papa.parse(csv, {
+	            header: true,
+	            skipEmptyLines: true,
+	            transformHeader: h => h.trim()
+	        });
+	        const headers = results.meta.fields;
+
+	        results.data.forEach(row => {
+	            const lat = parseFloat(row['Latitude']);
+	            const lng = parseFloat(row['Longitude']);
+	            if (isNaN(lat) || isNaN(lng)) return; // skip rows without usable coordinates
+
+	            const marker = new Marker([lat, lng]);
+	            marker.bindPopup(buildPopup(row, headers));
+	            cluster.addLayer(marker);
+	        });
+	        map.addLayer(cluster);
+	    });
 	</script>
 </body>
 </html>
