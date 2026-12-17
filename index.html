@@ -206,6 +206,12 @@
 	    if (links.length) {
 	        html += `<div class="popup-links">${links.join('')}</div>`;
 	    }
+
+		    // Link to this project's own page
+    const id = clean(row['id']);
+    if (id) {
+        html += `<div class="popup-links"><a href="project_bios.html#${encodeURIComponent(id)}" target="_blank" rel="noopener">More about this project</a></div>`;
+    }
 	    return html;
 	}
 

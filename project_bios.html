@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eco-mooring project</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600&display=swap">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    .logo { display: block; width: 100%; max-width: 320px; height: auto; margin-bottom: 24px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: #e8e6e2; color: #1b2032;
+           font-family: Inter, Arial, sans-serif; font-size: 16px; line-height: 1.6; }
+    main { max-width: 800px; margin: 0 auto; background: #fff; padding: 32px;
+           border-radius: 8px; border-top: 6px solid #2cbbb6; }
+    h1 { font-family: Poppins, Arial, sans-serif; font-weight: 600; font-size: 34px;
+         line-height: 1.25; letter-spacing: -1px; color: #1e3a8f; margin: 24px 0; }
+    dt { font-family: Poppins, Arial, sans-serif; font-weight: 600; color: #364d62;
+         border-top: 1px solid #e8e6e2; padding-top: 16px; }
+    dd { margin: 4px 0 16px; white-space: pre-line; overflow-wrap: anywhere; }
+    a { color: #1e3a8f; }
+    .button { display: inline-block; background: #1e3a8f; color: #fff; text-decoration: none;
+              padding: 10px 22px; border-radius: 40px; font-weight: 600; font-size: 14px; }
+    .button:hover { background: #364d62; }
+    @media (max-width: 600px) { main { padding: 20px; } h1 { font-size: 26px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="https://projectrestore.sims.org.au/" target="_blank" rel="noopener">
+  <img class="logo" src="PR_SIMS_logo.svg" alt="Project Restore, Sydney Institute of Marine Science">
+</a>
+    <a class="button" href="index.html">← Back to map</a>
+    <h1 id="title">Loading...</h1>
+    <dl id="details"></dl>
+  </main>
+
+  <script>
+    const id = decodeURIComponent(location.hash.slice(1));
+    const title = document.getElementById("title");
+    const tidy = s => String(s ?? "").normalize("NFC").replace(/[‐-―]/g, "-").replace(/\s+/g, " ").trim().toLowerCase();
+
+    // Columns to show, in this order
+    const show = ["Project lead", "Partners & funders", "Contact (organisation)",
+      "Description (purpose; how EFMs fit)", "Mooring & anchoring detail",
+      "Project URL", "Sources", "Disclaimer"];
+
+    async function loadProject() {
+      const response = await fetch("mooring_bios20261217.xlsx");
+      if (!response.ok) throw new Error("File not found");
+      const workbook = XLSX.read(await response.arrayBuffer());
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(sheet, { raw: false, defval: "" });
+
+      const project = data.find(row => tidy(row.id) === tidy(id));
+      if (!project) { title.textContent = "Project not found"; return; }
+
+      title.textContent = project["Project name"] || id;
+      document.title = title.textContent;
+
+      const list = document.getElementById("details");
+      for (const key of show) {
+        const value = String(project[key] ?? "").trim();
+        if (!value) continue;
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = key;
+        if (/^https?:\/\/\S+$/i.test(value)) {
+          const link = document.createElement("a");
+          link.href = link.textContent = value;
+          link.target = "_blank";
+          link.rel = "noopener";
+          dd.append(link);
+        } else {
+          dd.textContent = value;
+        }
+        list.append(dt, dd);
+      }
+    }
+
+    loadProject().catch(() => { title.textContent = "Could not load project information"; });
+  </script>
+</body>
+</html>
