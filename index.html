@@ -48,12 +48,47 @@
 		.map-title ul { margin: 0; padding-left: 18px; }
 		.map-title summary { cursor: pointer; font-size: 12px; color: #555; margin-bottom: 8px; }
 
+
+/* ---- Filters ---- */
+		#filters {
+		  position: fixed;
+		  top: 12px;
+		  right: 12px;
+		  z-index: 1001;
+		  display: flex;
+		  flex-direction: column;
+		  gap: 6px;
+		  background: rgba(255, 255, 255, 0.95);
+		  padding: 8px 12px;
+		  border-radius: 8px;
+		  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+		  font-family: Arial, sans-serif;
+		  font-size: 13px;
+		}
+		#filters label { display: flex; justify-content: space-between; gap: 8px; }
+		#filters select { max-width: 200px; }
+
+		/* Narrow screens: filters move to the bottom so they don't cover the title box */
+		@media (max-width: 750px) {
+		  #filters { top: auto; right: auto; bottom: 30px; left: 10px; }
+		  .map-title { max-height: 55%; }
+		}
+
+
 		/* ---- Popup content ---- */
 		.popup-links { margin-top: 6px; }
 		.popup-links a { display: block; }
 	</style>
 </head>
 <body>
+<div id="filters">
+  <p class="filter-help"><strong>Filter the map:</strong><br>Tick to filter. Untick all to reset.</p>
+  <details><summary>Country</summary><div class="options" id="countryFilter"></div></details>
+  <details><summary>Use category</summary><div class="options" id="useFilter"></div></details>
+  <details><summary>Habitat</summary><div class="options" id="habitatFilter"></div></details>
+</div>
+
+	
 	<div id="map"></div>
 
 	<!-- Title box -->
@@ -61,21 +96,41 @@
 	  <h1>Global map of environmentally friendly mooring projects</h1>
 
 	  <details open>
-	    <summary>Show / hide info</summary>
 
+	   <summary>Show / hide 
+		info</summary>
+
+	    <h2>What is an eco-mooring?</h2>
 	    <p>
-	      This map was created by
-	      <a href="https://projectrestore.sims.org.au/" target="_blank" rel="noopener">Project Restore</a>
-	      to document progress of environmentally friendly mooring deployment globally. We hope that this map will
-	      facilitate information exchange across current and potential environmentally friendly mooring users,
-	      installers, manufacturers, and researchers.
+	      A mooring is a fixed point on the seabed where a boat can tie up instead of dropping anchor.
+	      Traditional moorings use a heavy block and a long chain. As the boat swings with the wind and
+	      tide, the chain drags across the seafloor. It scrapes away seagrass and other sea life, leaving
+	      bare circles you can see from the air.
+	    </p>
+	    <p>
+	      An <strong>eco-mooring</strong> is also fixed to the seabed, but its line stays off the seafloor.
+	      It often uses a stretchy or floating line and an anchor that screws into the seabed. This
+	      protects the seagrass and reefs underneath.
+	    </p>
+	    <p>
+	      Eco-moorings go by other names too: environmentally friendly moorings (EFMs), seagrass-friendly
+	      moorings, advanced mooring systems (UK) or conservation moorings (US).
 	    </p>
 
+	    <h2>About this map</h2>
 	    <p>
-	      Information is as best as we know it at the time of collation (December 2026). We do
-	      not hold this information; we are displaying what we know from published and publicly
-	      available sources. Some of these projects and moorings may no longer be in place. In doing so, we also seek to demonstrate gaps in the availability of
-	      eco-mooring information. Please contact the project leads for more information.
+	      This map shows where eco-moorings have been installed around the world to replace
+	      block-and-chain moorings. We hope the map helps boaters, mooring owners, installers,
+	      manufacturers, managers and researchers learn from each other's experience.
+	    </p>
+	    <p>
+	      The map was compiled by Dr Madelaine Langley as part of a University of Technology Sydney
+	      project led by Dr Carla Sbrocchi. It is hosted by
+	      <a href="https://projectrestore.sims.org.au/" target="_blank" rel="noopener">Project Restore</a>
+	      at the Sydney Institute of Marine Science. The information comes from published reports and
+	      websites and represents our current understanding as of December 2026. To find out more about a
+	      project, contact its project lead (details are in each pin). If anything is wrong or missing,
+	      please let us know at carla.sbrocchi@uts.edu.au.
 	    </p>
 
 	    <h2>How to use the map</h2>
@@ -84,6 +139,7 @@
 	      <li>Click a pin to open a pop-up with details of that project and a link to the further information we have collated.</li>
 	      <li>Zoom in (scroll or click a cluster) to split clustered pins into individual projects.</li>
 	    </ul>
+		<p><a href="mooring_data.csv" download="eco_mooring_projects.csv">Download the map data (CSV)</a></p>
 	  </details>
 	</div>
 
@@ -93,10 +149,10 @@
 	const map = new LeafletMap('map').setView([20, 0], 2);
 	map.setMinZoom(2);
 
-	new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-	    maxZoom: 19,
-	    attribution: 'Tiles &copy; Esri &mdash; Esri, Vantor, Earthstar Geographics, and the GIS User Community'
-	}).addTo(map);
+	new TileLayer('https://tiles.stadiamaps.com/tiles/alidade_satellite/{z}/{x}/{y}{r}.jpg', {
+    maxZoom: 20,
+    attribution: '&copy; CNES, Distribution Airbus DS, &copy; Airbus DS, &copy; PlanetObserver (Contains Copernicus Data) | &copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
 
 	const cluster = new MarkerClusterGroup({
 	    zoomToBoundsOnClick: false,
@@ -115,7 +171,7 @@
 
 	// Columns shown as the popup heading (not repeated in the body)
 	const HEADING_COLS = ['Locality', 'Province', 'Country'];
-	const SKIP_COLS = ['Latitude', 'Longitude'];
+	const SKIP_COLS = ['Latitude',	'Longitude', 'Row_name (key to Chain-to-EFM tab)'];
 
 	function buildPopup(row, headers) {
 	    const heading = HEADING_COLS.map(h => clean(row[h])).filter(Boolean).join(', ');
@@ -153,6 +209,40 @@
 	    return html;
 	}
 
+
+// ---- Filters ----
+// CSV column name -> id of its tickbox list
+const FILTERS = { 'Country': 'countryFilter', 'Use category': 'useFilter', 'Habitat': 'habitatFilter' };
+const allMarkers = [];
+
+function applyFilters() {
+    const matches = allMarkers.filter(({ row }) =>
+        Object.entries(FILTERS).every(([col, id]) => {
+            const ticked = [...document.querySelectorAll(`#${id} input:checked`)].map(box => box.value);
+            return ticked.length === 0 || ticked.includes(clean(row[col]));
+        })
+    );
+    cluster.clearLayers();
+    matches.forEach(({ marker }) => cluster.addLayer(marker));
+}
+
+function setUpFilters() {
+    Object.entries(FILTERS).forEach(([col, id]) => {
+        const list = document.getElementById(id);
+        const values = [...new Set(allMarkers.map(m => clean(m.row[col])).filter(Boolean))].sort();
+        values.forEach(v => {
+            const label = document.createElement('label');
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.value = v;
+            box.addEventListener('change', applyFilters);
+            label.append(box, ' ' + v);
+            list.append(label);
+        });
+    });
+    applyFilters();
+}
+
 	fetch('mooring_data.csv')
 	    .then(response => response.text())
 	    .then(csv => {
@@ -169,9 +259,10 @@
 	            if (isNaN(lat) || isNaN(lng)) return; // skip rows without usable coordinates
 
 	            const marker = new Marker([lat, lng]);
-	            marker.bindPopup(buildPopup(row, headers));
-	            cluster.addLayer(marker);
+				marker.bindPopup(buildPopup(row, headers), { maxHeight: 300 });
+	            allMarkers.push({ marker, row });
 	        });
+	        setUpFilters();
 	        map.addLayer(cluster);
 	    });
 	</script>
