@@ -42,11 +42,11 @@
 
     // Columns to show, in this order
     const show = ["Project lead", "Partners & funders", "Contact (organisation)",
-      "Description (purpose; how EFMs fit)", "Mooring & anchoring detail",
+      "Description (purpose; how EFMs fit)", "Mooring & anchoring detail","Mooring fields & counts (table)",
       "Project URL", "Sources", "Disclaimer"];
 
     async function loadProject() {
-      const response = await fetch("mooring_bios20261217.xlsx");
+      const response = await fetch("mooring_data_fullbio.xlsx");
       if (!response.ok) throw new Error("File not found");
       const workbook = XLSX.read(await response.arrayBuffer());
       const sheet = workbook.Sheets[workbook.SheetNames[0]];

@@ -139,36 +139,33 @@
 	      <li>Click a pin to open a pop-up with details of that project and a link to the further information we have collated.</li>
 	      <li>Zoom in (scroll or click a cluster) to split clustered pins into individual projects.</li>
 	    </ul>
-		<p><a href="mooring_data.csv" download="eco_mooring_projects.csv">Download the map data (CSV)</a></p>
+		<p><a href="mooring_data_pop-up.csv" download="mooring_data_pop-up.csv">Download the map data (CSV)</a></p>
 	  </details>
 	</div>
 
 	<script type="module">
 	import { LeafletMap, TileLayer, Marker } from 'leaflet';
 	import { MarkerClusterGroup } from 'leaflet.markercluster';
-	const map = new LeafletMap('map').setView([20, 0], 2);
-	map.setMinZoom(2);
-
+	
+	const map = new LeafletMap('map', {
+		    minZoom: 2,
+    maxBounds: [[-85, -180], [85, 180]],
+    maxBoundsViscosity: 1.0
+}).setView([20, 0], 2);
+	
+	
 new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
     attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
 }).addTo(map);
+
 
 new TileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19
 }).addTo(map);
 
 
-//	new TileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-//   maxZoom: 19,
- //   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-//}).addTo(map);
-	
-	
-	//new TileLayer('https://tiles.stadiamaps.com/tiles/alidade_satellite/{z}/{x}/{y}{r}.jpg', {
-   // maxZoom: 20,
-  //  attribution: '&copy; CNES, Distribution Airbus DS, &copy; Airbus DS, &copy; PlanetObserver (Contains Copernicus Data) | &copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-//}).addTo(map);
+
 
 	const cluster = new MarkerClusterGroup({
 	    zoomToBoundsOnClick: false,
