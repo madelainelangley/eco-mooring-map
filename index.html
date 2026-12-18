@@ -262,7 +262,7 @@ function setUpFilters() {
     applyFilters();
 }
 
-	fetch('mooring_data.csv')
+	fetch('mooring_data_pop-up.csv')
 	    .then(response => response.text())
 	    .then(csv => {
 	        const results = Papa.parse(csv, {
